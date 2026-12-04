@@ -1,4 +1,4 @@
-services:
+﻿services:
   nextemby:
     build:
       context: ./nextemby
@@ -6,11 +6,10 @@ services:
     image: nextemby:4.8.3-crack
     container_name: nextemby-crack
     ports:
-      - "8091:8091"          # 管理端
+      - "8091:8091"
     environment:
       - TZ=Asia/Shanghai
     volumes:
-      # /app/data、/app/logs、/app/backups、/app/auth.db 全部软链到 /Config
       - ./Config/nextemby:/Config
     restart: unless-stopped
     healthcheck:
@@ -27,7 +26,7 @@ services:
     image: nextfind:3.8.3-crack
     container_name: nextfind-crack
     ports:
-      - "8092:8092"          # NextFind 面板
+      - "8092:8092"
     environment:
       - TZ=Asia/Shanghai
       - PORT=8092
@@ -40,3 +39,27 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+
+  # 一体化：一个容器同时跑 NextEmby(8091) + NextFind(8092)
+  # 用法： docker compose --profile combo up -d --build
+  all-in-one:
+    profiles: ["combo"]
+    build:
+      context: ./combo
+      dockerfile: Dockerfile
+    image: nextemby-nextfind:combo
+    container_name: nextemby-nextfind-combo
+    ports:
+      - "8091:8091"
+      - "8092:8092"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./Config/combo:/Config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket;socket.create_connection(('127.0.0.1',8091),3);socket.create_connection(('127.0.0.1',8092),3)\""]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 90s

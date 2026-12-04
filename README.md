@@ -39,6 +39,48 @@ docker compose up -d --build nextemby     # 只要 NextEmby
 docker compose up -d --build nextfind     # 只要 NextFind
 ```
 
+### 一体化：一个容器跑两个服务（combo profile）
+
+不想管两个容器就用这个 —— 单容器、单镜像，supervisord 同时拉起两个进程，端口还是 8091 / 8092：
+
+```bash
+docker compose --profile combo up -d --build all-in-one
+# 或
+docker compose --profile combo build all-in-one
+docker run -d --name combo -p 8091:8091 -p 8092:8092 -v ./Config/combo:/Config nextemby-nextfind:combo
+```
+
+实测（服务器上 18091/18092 冒烟）：
+
+```
+supervisorctl status
+  nextemby   RUNNING
+  nextfind   RUNNING
+18091 -> 307        isProUser = true       backup/export -> 200
+18092 -> 200        team_pro_key = 'NEXTFIND-CRACKED'，需先激活授权 0 处
+```
+
+实现要点（`combo/Dockerfile`）：
+
+- stage1 `nextfind:3.8.3-crack` 取已打补丁的 `/app` 与 `site-packages`，stage2 用 `nextemby:4.8.3-crack`；
+- 两个进程共用同一个 Python 3.12.16，但 `sys.path` 隔离：NextEmby 用系统 site-packages，
+  NextFind 走 `PYTHONPATH=/opt/nf/site-packages`；
+- 上游 `nextemby` 镜像自带 `ENTRYPOINT ["python","entrypoint.py"]`，**必须 `ENTRYPOINT []` 清掉**，
+  否则 `CMD supervisord` 会被当成参数追加，结果只有 NextEmby 起来；
+- NextFind 的 `/app` 里 `data`、`logs` 是绝对软链，combo 下改由 `nf-entrypoint.sh` 重建到 `/Config/nextfind/*`；
+- NextFind 原启动脚本是 `python -s -E run.py`，`-E` 会忽略 `PYTHONPATH`，combo 里必须去掉。
+
+一体化的配置卷布局：
+
+```
+/Config/data            NextEmby 数据
+/Config/logs            NextEmby 日志
+/Config/auth.db         NextEmby 授权库
+/Config/nextfind/data   NextFind 数据
+/Config/nextfind/logs   NextFind 日志
+```
+
+
 ---
 
 ## 破解原理
