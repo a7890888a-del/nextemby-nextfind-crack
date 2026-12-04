@@ -12,6 +12,26 @@
 
 ## 快速开始
 
+### 方式 A：直接用预构建镜像（最快，不用 build、不用拉上游）
+
+```bash
+# 两个独立容器
+docker compose -f docker-compose.pull.yml up -d
+
+# 一体机（单容器跑两个服务）
+docker compose -f docker-compose.pull.yml --profile combo up -d
+```
+
+镜像：
+
+| 镜像 | 大小 | 说明 |
+|---|---|---|
+| `kongcheng777/nextemby:4.8.3-crack` | 132 MB | NextEmby 团队版解锁 |
+| `kongcheng777/nextfind:3.8.3-crack` | 159 MB | NextFind 神盾解锁 |
+| `kongcheng777/nextemby-nextfind:combo` | 248 MB | 一体机（两个服务一个容器） |
+
+### 方式 B：本地构建
+
 ```bash
 # 1. 拉上游镜像（构建时需要）
 docker pull nextemby/nextemby:v4.8.3

@@ -1,0 +1,41 @@
+# 直接用预构建镜像（不需要 build、不需要先拉上游镜像）
+#
+#   docker compose -f docker-compose.pull.yml up -d                 # 两个独立容器
+#   docker compose -f docker-compose.pull.yml --profile combo up -d # 一体机（单容器）
+#
+services:
+  nextemby:
+    image: kongcheng777/nextemby:4.8.3-crack
+    container_name: nextemby-crack
+    ports:
+      - "8091:8091"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./Config/nextemby:/Config
+    restart: unless-stopped
+
+  nextfind:
+    image: kongcheng777/nextfind:3.8.3-crack
+    container_name: nextfind-crack
+    ports:
+      - "8092:8092"
+    environment:
+      - TZ=Asia/Shanghai
+      - PORT=8092
+    volumes:
+      - ./Config/nextfind:/Config
+    restart: unless-stopped
+
+  all-in-one:
+    profiles: ["combo"]
+    image: kongcheng777/nextemby-nextfind:combo
+    container_name: nextemby-nextfind-combo
+    ports:
+      - "8091:8091"
+      - "8092:8092"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./Config/combo:/Config
+    restart: unless-stopped
