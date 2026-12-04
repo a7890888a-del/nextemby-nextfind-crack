@@ -1,0 +1,13 @@
+# 运行时数据（配置卷），不入库
+Config/
+*.log
+
+# 构建产物
+*.tar.gz
+*.bak
+
+# 系统噪声
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

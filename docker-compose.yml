@@ -1,0 +1,42 @@
+services:
+  nextemby:
+    build:
+      context: ./nextemby
+      dockerfile: Dockerfile
+    image: nextemby:4.8.3-crack
+    container_name: nextemby-crack
+    ports:
+      - "8091:8091"          # 管理端
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      # /app/data、/app/logs、/app/backups、/app/auth.db 全部软链到 /Config
+      - ./Config/nextemby:/Config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket;socket.create_connection(('127.0.0.1',8091),3)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  nextfind:
+    build:
+      context: ./nextfind
+      dockerfile: Dockerfile
+    image: nextfind:3.8.3-crack
+    container_name: nextfind-crack
+    ports:
+      - "8092:8092"          # NextFind 面板
+    environment:
+      - TZ=Asia/Shanghai
+      - PORT=8092
+    volumes:
+      - ./Config/nextfind:/Config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket;socket.create_connection(('127.0.0.1',8092),3)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
